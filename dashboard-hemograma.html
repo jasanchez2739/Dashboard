@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Hemograma</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #667085;
+      --line: #d9dee7;
+      --soft: #eef2f7;
+      --wbc: #c2362c;
+      --wbc-soft: #fff0ee;
+      --good: #18775d;
+      --good-soft: #edf8f4;
+      --warn: #b06500;
+      --shadow: 0 16px 44px rgba(29, 41, 57, .08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+      overflow-x: hidden;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 24px 40px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1;
+      font-weight: 760;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 760px;
+      font-size: 15px;
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+
+    .date-range {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, .65fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .wbc-panel {
+      display: grid;
+      grid-template-columns: minmax(260px, .45fr) minmax(0, .55fr);
+      gap: 10px;
+      padding: 22px;
+      background: linear-gradient(180deg, #fff 0%, var(--wbc-soft) 100%);
+      border-color: #efc4bf;
+    }
+
+    .kicker {
+      margin: 0 0 8px;
+      color: var(--wbc);
+      font-size: 12px;
+      font-weight: 760;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .metric-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 740;
+    }
+
+    .big-number {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .big-number strong {
+      font-size: clamp(58px, 10vw, 92px);
+      line-height: .88;
+      color: var(--wbc);
+      letter-spacing: 0;
+    }
+
+    .big-number span {
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .delta {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      margin-top: 14px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #efc4bf;
+      color: var(--wbc);
+      font-size: 13px;
+      font-weight: 720;
+    }
+
+    .note {
+      margin: 16px 0 0;
+      color: #4f5f70;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .chart-wrap {
+      min-height: 292px;
+      height: 292px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .side-panel {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .side-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+
+    .side-title h2,
+    .section-title h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .side-title span,
+    .section-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: var(--soft);
+      align-items: center;
+      min-width: 0;
+    }
+
+    .status-row.highlight {
+      background: var(--wbc-soft);
+      border: 1px solid #efc4bf;
+    }
+
+    .status-row.good {
+      background: var(--good-soft);
+      border: 1px solid #b8ddd1;
+    }
+
+    .status-row b {
+      font-size: 13px;
+      display: block;
+      margin-bottom: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    .status-row small {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: normal;
+    }
+
+    .badge {
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 720;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .badge.down { color: var(--wbc); border-color: #efc4bf; }
+    .badge.up { color: var(--good); border-color: #b8ddd1; }
+    .badge.warn { color: var(--warn); border-color: #ebcfa3; }
+    .badge.good { color: var(--good); border-color: #b8ddd1; }
+
+    .ref-pill {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 10px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 680;
+      max-width: 100%;
+      white-space: normal;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .mini-card {
+      padding: 16px;
+      min-height: 130px;
+    }
+
+    .mini-card.abnormal {
+      border-color: #efc4bf;
+      background: var(--wbc-soft);
+    }
+
+    .mini-card h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 680;
+      min-height: 32px;
+    }
+
+    .mini-card .value {
+      font-size: 28px;
+      font-weight: 760;
+      margin-bottom: 10px;
+    }
+
+    .spark {
+      height: 44px;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .selector {
+      padding: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 730;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--ink);
+      padding: 11px 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    .selected-meta {
+      margin-top: 14px;
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .trend-panel {
+      padding: 16px 18px 12px;
+      min-height: 342px;
+    }
+
+    .trend-panel .chart-wrap {
+      height: 282px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .table-panel {
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      max-height: 520px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      background: #fff;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f3f5f8;
+      color: #475467;
+      font-weight: 760;
+    }
+
+    th:first-child,
+    td:first-child,
+    th:nth-child(2),
+    td:nth-child(2) {
+      text-align: left;
+    }
+
+    td:first-child {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    tr.wbc-row td {
+      background: var(--wbc-soft);
+      color: #8d241d;
+      font-weight: 760;
+    }
+
+    td.bad-value {
+      color: var(--wbc);
+      font-weight: 760;
+      background: var(--wbc-soft);
+    }
+
+    td.good-value {
+      color: var(--good);
+    }
+
+    tr.wbc-row td.good-value {
+      color: var(--good);
+    }
+
+    tr.wbc-row td.bad-value {
+      color: var(--wbc);
+    }
+
+    tr:hover td {
+      background: #f7fbff;
+    }
+
+    .foot {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      min-width: 150px;
+      padding: 9px 10px;
+      border-radius: var(--radius);
+      background: #111827;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.35;
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity .08s ease;
+      z-index: 20;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    }
+
+    .tooltip.visible { opacity: 1; }
+
+    @media (max-width: 980px) {
+      header,
+      .hero-grid,
+      .wbc-panel,
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        align-items: start;
+        gap: 14px;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .date-range {
+        width: fit-content;
+      }
+
+      .wbc-panel {
+        gap: 18px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        padding: 18px 12px 30px;
+      }
+
+      header {
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        font-size: 30px;
+        line-height: 1.05;
+      }
+
+      .subtitle {
+        font-size: 14px;
+      }
+
+      .date-range {
+        width: 100%;
+        text-align: center;
+      }
+
+      .hero-grid,
+      .controls {
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .wbc-panel,
+      .side-panel,
+      .selector,
+      .trend-panel,
+      .table-panel {
+        padding: 14px;
+      }
+
+      .big-number {
+        margin-top: 12px;
+      }
+
+      .big-number strong {
+        font-size: 56px;
+      }
+
+      .delta {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .note {
+        margin-top: 12px;
+      }
+
+      .chart-wrap {
+        height: 220px;
+        min-height: 220px;
+      }
+
+      .trend-panel {
+        min-height: auto;
+      }
+
+      .trend-panel .chart-wrap {
+        height: 228px;
+      }
+
+      .summary-grid {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        margin-inline: -12px;
+        padding: 0 12px 8px;
+        gap: 10px;
+        margin-bottom: 12px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .mini-card {
+        flex: 0 0 min(82vw, 330px);
+        min-height: 0;
+        padding: 14px;
+        scroll-snap-align: start;
+      }
+
+      .mini-card h3 {
+        min-height: 0;
+        font-size: 12px;
+      }
+
+      .mini-card .value {
+        font-size: 25px;
+      }
+
+      .spark {
+        height: 38px;
+      }
+
+      .status-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .status-row .badge {
+        width: fit-content;
+      }
+
+      select {
+        font-size: 16px;
+      }
+
+      .selected-meta {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+
+      .table-scroll {
+        max-height: 430px;
+        margin-inline: -14px;
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+      }
+
+      table {
+        min-width: 860px;
+      }
+
+      th,
+      td {
+        padding: 8px 9px;
+        font-size: 12px;
+      }
+
+      th:first-child,
+      td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        max-width: 170px;
+        white-space: normal;
+        background: #fff;
+        box-shadow: 1px 0 0 var(--line);
+      }
+
+      th:first-child {
+        z-index: 3;
+        background: #f3f5f8;
+      }
+
+      tr.wbc-row td:first-child {
+        background: var(--wbc-soft);
+      }
+
+      .foot {
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .page {
+        padding-inline: 10px;
+      }
+
+      h1 {
+        font-size: 27px;
+      }
+
+      .big-number strong {
+        font-size: 50px;
+      }
+
+      .chart-wrap,
+      .trend-panel .chart-wrap {
+        height: 205px;
+        min-height: 205px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Hemograma seriado</h1>
+        <p class="subtitle">Panel interactivo para revisar evolución por fecha, rangos de referencia y señales de cambio. La parte superior muestra solo los resultados fuera de referencia; los valores normales quedan disponibles en el selector.</p>
+      </div>
+      <div class="date-range">13 Nov 2025 - 20 Abr 2026</div>
+    </header>
+
+    <section class="hero-grid" aria-label="Resumen principal">
+      <article class="panel wbc-panel">
+        <div>
+          <p class="kicker">Marcador prioritario</p>
+          <h2 class="metric-title">Glóbulos blancos</h2>
+          <div class="big-number"><strong>2.3</strong><span>K/uL</span></div>
+          <div class="ref-pill">Referencia 4.5 - 11.5 K/uL</div>
+          <div class="delta">▼ -48.9% vs 16 Mar 2026</div>
+          <p class="note">La lectura de abril está por debajo del rango de referencia y es el mínimo del periodo observado.</p>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="wbcChart" aria-label="Tendencia de glóbulos blancos"></canvas>
+        </div>
+      </article>
+
+      <aside class="panel side-panel">
+        <div class="side-title">
+          <h2>Fuera de referencia</h2>
+          <span>Último resultado</span>
+        </div>
+        <div class="status-list" id="changeList"></div>
+      </aside>
+    </section>
+
+    <section class="summary-grid" id="summaryGrid" aria-label="Indicadores principales"></section>
+
+    <section class="controls">
+      <article class="panel selector">
+        <label for="metricSelect">Explorar prueba</label>
+        <select id="metricSelect"></select>
+        <div class="selected-meta" id="selectedMeta"></div>
+      </article>
+      <article class="panel trend-panel">
+        <div class="section-title">
+          <h2 id="trendTitle">Tendencia</h2>
+          <span id="trendSubtitle">Seleccione una prueba</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trendChart" aria-label="Tendencia seleccionada"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="section-title">
+        <h2>Resultados consolidados</h2>
+        <span>Rojo fuera de rango, verde dentro de rango</span>
+      </div>
+      <div class="table-scroll">
+        <table id="resultsTable"></table>
+      </div>
+      <p class="foot">Dashboard descriptivo para seguimiento de tendencias. No sustituye interpretación clínica ni rangos de referencia del laboratorio.</p>
+    </section>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const dates = ["13 Nov 2025", "6 Dic 2025", "9 Dic 2025", "16 Feb 2026", "16 Mar 2026", "20 Abr 2026"];
+    const rows = [
+      ["Glóbulos blancos", "WBC / Glóbulos blancos", "K/uL", [4.5, 11.5], [3.1, 4.3, 3.7, 4.7, 4.5, 2.3]],
+      ["Glóbulos rojos", "RBC / Glóbulos rojos", "M/uL", [4.00, 5.40], [4.26, 4.08, 4.20, 4.41, 4.49, 4.25]],
+      ["Hemoglobina", "Hgb / Hemoglobina", "g/dL", [12.0, 15.0], [12.6, 12.2, 12.6, 12.8, 13.0, 12.4]],
+      ["Hematocrito", "Hct / Hematocrito", "%", [36.0, 49.0], [37.1, 36.4, 37.7, 38.8, 39.4, 36.9]],
+      ["VCM", "MCV / VCM", "fL", [81.0, 105.0], [87, 89, 90, 88, 87.7, 86.8]],
+      ["HCM / CMH", "MCH / CMH", "pg", [26.0, 34.0], [29.6, 29.9, 30.0, 29.0, 29.0, 29.2]],
+      ["CHCM", "MCHC / CHCM", "g/dL", [32.3, 35.6], [34.0, 33.5, 33.4, 33.0, 33.1, 33.7]],
+      ["ADE-CV", "RDW-CV / ADE", "%", [12.0, 16.5], [11.9, 12.2, 11.9, 11.6, 13.6, 13.7]],
+      ["ADE-SD", "RDW-SD / ADE-DE", "fL", [36.5, 50.3], [37.8, 40.0, 39.2, 37.8, 42.9, 42.4]],
+      ["Plaquetas", "Platelet count / Plaquetas", "K/uL", [150, 450], [325, 270, 316, 297, 392, 334]],
+      ["Volumen plaquetario medio", "MPV / VPM", "fL", [6.5, 10.0], [7.9, 8.1, 8.0, 8.1, 6.5, 6.2]],
+      ["Neutrófilos %", "Neutrophil % / Neutrófilos %", "%", [50.0, 70.0], [49.2, 69.2, 57.8, 58.8, 67.4, 35.0]],
+      ["Linfocitos %", "Lymphocyte % / Linfocitos %", "%", [20.0, 50.0], [38.3, 20.7, 30.2, 31.8, 21.5, 42.0]],
+      ["Monocitos %", "Monocyte % / Monocitos %", "%", [0.0, 12.0], [9.6, 5.5, 8.3, 7.5, 7.5, 17.8]],
+      ["Eosinófilos %", "Eosinophil % / Eosinófilos %", "%", [0.0, 5.0], [1.0, 3.2, 2.1, 1.1, 2.9, 3.4]],
+      ["Basófilos %", "Basophil % / Basófilos %", "%", [0.0, 2.0], [1.6, 0.9, 1.1, 0.6, 0.7, 1.8]],
+      ["Neutrófilos absolutos", "Neutrophil Abs / Neutrófilos #", "K/uL", [1.9, 8.2], [1.54, 3.00, 2.16, 2.76, 3.0, 0.8]],
+      ["Linfocitos absolutos", "Lymphocyte Abs / Linfocitos #", "K/uL", [1.1, 3.1], [1.20, 0.90, 1.13, 1.49, 1.0, 1.0]],
+      ["Monocitos absolutos", "Monocyte Abs / Monocitos #", "K/uL", [0.2, 0.9], [0.30, 0.24, 0.31, 0.35, 0.3, 0.4]],
+      ["Eosinófilos absolutos", "Eosinophil Abs / Eosinófilos #", "K/uL", [0.0, 0.5], [0.03, 0.14, 0.08, 0.05, 0.1, 0.1]],
+      ["Basófilos absolutos", "Basophil Abs / Basófilos #", "K/uL", [0.0, 0.1], [0.05, 0.04, 0.04, 0.03, 0.0, 0.0]],
+      ["Granulocitos inmaduros %", "IGRE %", "%", null, [0.3, 0.5, 0.5, 0.2, null, null]],
+      ["Granulocitos inmaduros absolutos", "IG Abs", "K/uL", null, [0.01, 0.02, 0.02, 0.01, null, null]],
+      ["Reticulocitos %", "Reticulocitos %", "%", [0.0, 2.5], [null, null, null, null, 1.09, 1.62]],
+      ["Reticulocitos absolutos", "Reticulocitos #", "M/uL", [0.0230, 0.0935], [null, null, null, null, 0.0488, 0.0689]],
+      ["Eritroblastos / NRBC", "INRBC / ERBL", "/100 WBC o /100 LEU", [0.0, 0.4], [0.0, 0.0, 0.0, null, 0.1, 0.2]],
+      ["Eritroblastos absolutos", "ERBL#", "K/uL", [0.0, 0.02], [null, null, null, null, 0.00, 0.00]],
+      ["Volumen medio reticulocitario", "VMR", "fL", [96.4, 118.0], [null, null, null, null, 105.9, 105.4]],
+      ["Fracción reticulocitaria inmadura", "FRI", "--", [0.26, 0.52], [null, null, null, null, 0.34, 0.27]]
+    ].map(([name, english, unit, ref, values]) => ({ name, english, unit, ref, values }));
+
+    const colors = {
+      red: "#c2362c",
+      blue: "#2563eb",
+      green: "#18775d",
+      amber: "#b06500",
+      gray: "#667085",
+      grid: "#d9dee7"
+    };
+
+    const tooltip = document.getElementById("tooltip");
+    let hoverPoints = [];
+
+    function fmt(value) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "--";
+      if (Math.abs(value) >= 100) return String(Math.round(value * 100) / 100);
+      if (Math.abs(value) >= 10) return value.toFixed(1).replace(".0", "");
+      if (Math.abs(value) >= 1) return value.toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
+      return value.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+    }
+
+    function refText(row) {
+      return row.ref ? `${fmt(row.ref[0])} - ${fmt(row.ref[1])} ${row.unit}` : "Sin rango";
+    }
+
+    function statusForValue(row, value) {
+      if (value === null || !row.ref) return "unknown";
+      if (value < row.ref[0] || value > row.ref[1]) return "bad";
+      return "good";
+    }
+
+    function latestStatus(row) {
+      const latest = lastValue(row);
+      return { ...latest, status: statusForValue(row, latest.value) };
+    }
+
+    function statusLabel(status) {
+      if (status === "bad") return "Fuera de rango";
+      if (status === "good") return "Dentro de rango";
+      return "Sin referencia";
+    }
+
+    function abnormalRows() {
+      return rows
+        .map(row => ({ row, latest: latestStatus(row), d: delta(row) }))
+        .filter(item => item.latest.status === "bad");
+    }
+
+    function lastValue(row) {
+      for (let i = row.values.length - 1; i >= 0; i--) {
+        if (row.values[i] !== null) return { value: row.values[i], index: i };
+      }
+      return { value: null, index: -1 };
+    }
+
+    function previousValue(row, beforeIndex) {
+      for (let i = beforeIndex - 1; i >= 0; i--) {
+        if (row.values[i] !== null) return { value: row.values[i], index: i };
+      }
+      return { value: null, index: -1 };
+    }
+
+    function delta(row) {
+      const latest = lastValue(row);
+      const prev = previousValue(row, latest.index);
+      if (latest.value === null || prev.value === null || prev.value === 0) return null;
+      const change = latest.value - prev.value;
+      return { change, percent: change / prev.value * 100, latest, prev };
+    }
+
+    function drawLineChart(canvas, row, options = {}) {
+      const ctx = canvas.getContext("2d");
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(320, rect.width * ratio);
+      canvas.height = Math.max(220, rect.height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const w = rect.width;
+      const h = rect.height;
+      const isNarrow = w < 460;
+      const pad = {
+        top: isNarrow ? 20 : 24,
+        right: isNarrow ? 10 : 24,
+        bottom: isNarrow ? 38 : 44,
+        left: options.compact || isNarrow ? 32 : 54
+      };
+      ctx.clearRect(0, 0, w, h);
+
+      const pairs = row.values.map((v, i) => ({ v, i })).filter(d => d.v !== null);
+      if (!pairs.length) return;
+      const refValues = row.ref ? row.ref : [];
+      const rawMin = Math.min(...pairs.map(d => d.v), ...refValues);
+      const rawMax = Math.max(...pairs.map(d => d.v), ...refValues);
+      const spread = rawMax - rawMin || Math.max(rawMax * .2, 1);
+      const min = rawMin - spread * .18;
+      const max = rawMax + spread * .18;
+      const x = i => pad.left + (w - pad.left - pad.right) * (i / (dates.length - 1));
+      const y = v => pad.top + (h - pad.top - pad.bottom) * (1 - (v - min) / (max - min));
+      const latest = latestStatus(row);
+      const stroke = latest.status === "bad" ? colors.red : latest.status === "good" ? colors.green : colors.blue;
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = colors.grid;
+      ctx.fillStyle = colors.gray;
+      ctx.font = "12px Inter, system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let g = 0; g < 4; g++) {
+        const gy = pad.top + (h - pad.top - pad.bottom) * (g / 3);
+        const label = max - (max - min) * (g / 3);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, gy);
+        ctx.lineTo(w - pad.right, gy);
+        ctx.stroke();
+        if (!options.compact && !isNarrow) ctx.fillText(fmt(label), pad.left - 9, gy);
+      }
+
+      if (row.ref) {
+        const top = y(row.ref[1]);
+        const bottom = y(row.ref[0]);
+        ctx.fillStyle = "rgba(24, 119, 93, .10)";
+        ctx.fillRect(pad.left, top, w - pad.left - pad.right, bottom - top);
+        ctx.strokeStyle = "rgba(24, 119, 93, .55)";
+        ctx.setLineDash([5, 5]);
+        [row.ref[0], row.ref[1]].forEach(value => {
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y(value));
+          ctx.lineTo(w - pad.right, y(value));
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        if (!options.compact && !isNarrow) {
+          ctx.fillStyle = colors.green;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(`Ref. ${fmt(row.ref[0])}-${fmt(row.ref[1])}`, pad.left + 6, top - 5);
+        }
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      dates.forEach((date, i) => {
+        const label = isNarrow
+          ? date.replace(" 2025", "").replace(" 2026", "").replace("Nov", "N").replace("Dic", "D").replace("Feb", "F").replace("Mar", "M").replace("Abr", "A")
+          : date.replace(" 2025", "").replace(" 2026", "");
+        ctx.fillText(label, x(i), h - pad.bottom + 17);
+      });
+
+      ctx.lineWidth = options.emphasis ? 4 : 3;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      for (let idx = 1; idx < pairs.length; idx++) {
+        const prev = pairs[idx - 1];
+        const current = pairs[idx];
+        const segmentBad = statusForValue(row, prev.v) === "bad" || statusForValue(row, current.v) === "bad";
+        ctx.strokeStyle = segmentBad ? colors.red : row.ref ? colors.green : stroke;
+        ctx.beginPath();
+        ctx.moveTo(x(prev.i), y(prev.v));
+        ctx.lineTo(x(current.i), y(current.v));
+        ctx.stroke();
+      }
+
+      hoverPoints = hoverPoints.filter(p => p.canvas !== canvas);
+      pairs.forEach((d, idx) => {
+        const px = x(d.i);
+        const py = y(d.v);
+        const isLast = idx === pairs.length - 1;
+        const pointStatus = statusForValue(row, d.v);
+        const pointColor = pointStatus === "bad" ? colors.red : pointStatus === "good" ? colors.green : stroke;
+        ctx.beginPath();
+        ctx.fillStyle = isLast && pointStatus === "bad" ? colors.red : "#fff";
+        ctx.strokeStyle = pointColor;
+        ctx.lineWidth = isLast && options.emphasis ? 3 : 2;
+        ctx.arc(px, py, isLast && options.emphasis ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        hoverPoints.push({ canvas, x: px, y: py, row, value: d.v, date: dates[d.i], unit: row.unit, status: pointStatus });
+      });
+    }
+
+    function drawSpark(canvas, row) {
+      const ctx = canvas.getContext("2d");
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      const pairs = row.values.map((v, i) => ({ v, i })).filter(d => d.v !== null);
+      if (pairs.length < 2) return;
+      const min = Math.min(...pairs.map(d => d.v));
+      const max = Math.max(...pairs.map(d => d.v));
+      const spread = max - min || 1;
+      const x = i => 4 + (rect.width - 8) * (i / (dates.length - 1));
+      const y = v => 5 + (rect.height - 10) * (1 - (v - min) / spread);
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let idx = 1; idx < pairs.length; idx++) {
+        const prev = pairs[idx - 1];
+        const current = pairs[idx];
+        const segmentBad = statusForValue(row, prev.v) === "bad" || statusForValue(row, current.v) === "bad";
+        ctx.strokeStyle = segmentBad ? colors.red : row.ref ? colors.green : colors.blue;
+        ctx.beginPath();
+        ctx.moveTo(x(prev.i), y(prev.v));
+        ctx.lineTo(x(current.i), y(current.v));
+        ctx.stroke();
+      }
+    }
+
+    function renderChangeList() {
+      const list = document.getElementById("changeList");
+      const abnormal = abnormalRows();
+      list.innerHTML = abnormal.map(({ row, latest }) => {
+        const cls = row.name === "Glóbulos blancos" || row.name === "Neutrófilos absolutos" ? "highlight" : "";
+        const direction = latest.value < row.ref[0] ? "Bajo" : "Alto";
+        return `<div class="status-row ${cls}">
+          <div><b>${row.name}</b><small>${fmt(latest.value)} ${row.unit} · Ref. ${refText(row)}</small></div>
+          <span class="badge down">${direction}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function renderSummary() {
+      const grid = document.getElementById("summaryGrid");
+      const abnormal = abnormalRows();
+      grid.innerHTML = abnormal.map(({ row, latest, d }) => {
+        const direction = latest.value < row.ref[0] ? "Bajo" : "Alto";
+        const changeText = d ? `${d.percent >= 0 ? "+" : ""}${d.percent.toFixed(1)}% vs anterior` : "Sin comparación";
+        return `<article class="panel mini-card abnormal">
+          <h3>${row.name}</h3>
+          <div class="value">${fmt(latest.value)} <small>${row.unit}</small></div>
+          <span class="badge down">${direction}</span>
+          <span class="ref-pill">Ref. ${refText(row)}</span>
+          <div class="selected-meta">${changeText}</div>
+          <div class="spark"><canvas data-spark="${row.name}"></canvas></div>
+        </article>`;
+      }).join("");
+      document.querySelectorAll("[data-spark]").forEach(canvas => {
+        const row = rows.find(r => r.name === canvas.dataset.spark);
+        drawSpark(canvas, row);
+      });
+    }
+
+    function renderSelector() {
+      const select = document.getElementById("metricSelect");
+      select.innerHTML = rows.map((row, i) => `<option value="${i}">${row.name}</option>`).join("");
+      select.value = "0";
+      select.addEventListener("change", updateTrend);
+      updateTrend();
+    }
+
+    function updateTrend() {
+      const row = rows[Number(document.getElementById("metricSelect").value)];
+      const d = delta(row);
+      const latest = latestStatus(row);
+      document.getElementById("trendTitle").textContent = row.name;
+      document.getElementById("trendSubtitle").textContent = `${row.english} · Ref. ${refText(row)}`;
+      document.getElementById("selectedMeta").innerHTML = `
+        <div><b>Último valor:</b> ${fmt(latest.value)} ${row.unit} · ${dates[latest.index]}</div>
+        <div><b>Estado:</b> ${statusLabel(latest.status)} · Ref. ${refText(row)}</div>
+        <div><b>Cambio reciente:</b> ${d ? `${d.change >= 0 ? "+" : ""}${fmt(d.change)} ${row.unit} (${d.percent >= 0 ? "+" : ""}${d.percent.toFixed(1)}%)` : "No calculable"}</div>
+        <div><b>Serie:</b> ${row.values.map(fmt).join(" · ")}</div>
+      `;
+      drawLineChart(document.getElementById("trendChart"), row, {
+        emphasis: row.name === "Glóbulos blancos"
+      });
+    }
+
+    function renderTable() {
+      const table = document.getElementById("resultsTable");
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Prueba consolidada</th>
+            <th>Nombre en inglés / español</th>
+            <th>Unidad</th>
+            <th>Referencia</th>
+            ${dates.map(d => `<th>${d}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(row => `
+            <tr class="${row.name === "Glóbulos blancos" ? "wbc-row" : ""}">
+              <td>${row.name}</td>
+              <td>${row.english}</td>
+              <td>${row.unit}</td>
+              <td>${refText(row)}</td>
+              ${row.values.map(value => `<td class="${statusForValue(row, value) === "bad" ? "bad-value" : statusForValue(row, value) === "good" ? "good-value" : ""}">${fmt(value)}</td>`).join("")}
+            </tr>`).join("")}
+        </tbody>`;
+    }
+
+    function setupTooltip() {
+      document.addEventListener("mousemove", event => {
+        const match = hoverPoints.find(point => {
+          const rect = point.canvas.getBoundingClientRect();
+          const dx = event.clientX - (rect.left + point.x);
+          const dy = event.clientY - (rect.top + point.y);
+          return Math.sqrt(dx * dx + dy * dy) < 12;
+        });
+        if (!match) {
+          tooltip.classList.remove("visible");
+          return;
+        }
+        tooltip.innerHTML = `<b>${match.row.name}</b><br>${match.date}<br>${fmt(match.value)} ${match.unit}<br>${statusLabel(match.status)}<br>Ref. ${refText(match.row)}`;
+        tooltip.style.left = `${event.clientX}px`;
+        tooltip.style.top = `${event.clientY}px`;
+        tooltip.classList.add("visible");
+      });
+    }
+
+    function renderAll() {
+      renderChangeList();
+      renderSummary();
+      renderSelector();
+      renderTable();
+      drawLineChart(document.getElementById("wbcChart"), rows[0], { emphasis: true });
+    }
+
+    window.addEventListener("resize", () => {
+      hoverPoints = [];
+      renderSummary();
+      drawLineChart(document.getElementById("wbcChart"), rows[0], { emphasis: true });
+      updateTrend();
+    });
+
+    renderAll();
+    setupTooltip();
+  </script>
+</body>
+</html>
